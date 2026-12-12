@@ -5,6 +5,7 @@ namespace OGame\Console\Commands\Test;
 use DateTime;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\ResponseException;
 use GuzzleHttp\Promise\Utils;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Services\ObjectService;
+use Psr\Http\Message\ResponseInterface;
+use Throwable;
 
 /**
  * Class TestRaceConditionFleetDispatch.
@@ -135,13 +138,13 @@ class TestRaceConditionFleetDispatch extends TestCommand
                     'X-Requested-With' => 'XMLHttpRequest',
                 ],
             ])->then(
-                function ($response) use (&$timeLogs, $i) {
+                function (ResponseInterface $response) use (&$timeLogs, $i): ResponseInterface {
                     $timeLogs[$i]['end'] = new DateTime();
                     return $response;
                 },
-                function ($exception) use (&$timeLogs, $i) {
+                function (Throwable $exception) use (&$timeLogs, $i): ResponseInterface|null {
                     $timeLogs[$i]['end'] = new DateTime();
-                    return $exception->getResponse();
+                    return $exception instanceof ResponseException ? $exception->getResponse() : null;
                 }
             );
         }

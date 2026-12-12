@@ -5,6 +5,7 @@ namespace OGame\Console\Commands\Test;
 use DateTime;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Exception\ResponseException;
 use GuzzleHttp\Promise\Utils;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -12,6 +13,8 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Validation\ValidationException;
 use OGame\Models\UnitQueue;
 use OGame\Services\ObjectService;
+use Psr\Http\Message\ResponseInterface;
+use Throwable;
 
 /**
  * Class TestRaceConditionUnitQueueCreation.
@@ -137,13 +140,13 @@ class TestRaceConditionUnitQueueCreation extends TestCommand
                     'X-Requested-With' => 'XMLHttpRequest',
                 ],
             ])->then(
-                function ($response) use (&$timeLogs, $i) {
+                function (ResponseInterface $response) use (&$timeLogs, $i): ResponseInterface {
                     $timeLogs[$i]['end'] = new DateTime();
                     return $response;
                 },
-                function ($exception) use (&$timeLogs, $i) {
+                function (Throwable $exception) use (&$timeLogs, $i): ResponseInterface|null {
                     $timeLogs[$i]['end'] = new DateTime();
-                    return $exception->getResponse();
+                    return $exception instanceof ResponseException ? $exception->getResponse() : null;
                 }
             );
         }
