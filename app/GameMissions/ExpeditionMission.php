@@ -1019,6 +1019,22 @@ class ExpeditionMission extends GameMission
      */
     protected function getBaseMaxFindFromHighscore(): int
     {
+        $max = $this->getMaxFindLimitFromHighscore();
+
+        // Set min to at least 10% of the max.
+        $min = max(1, (int)floor($max * 0.1));
+
+        // Pick a random amount between min and max.
+        return random_int($min, $max);
+    }
+
+    /**
+     * Get the upper limit of the base max find amount based on the rank 1 highscore points.
+     *
+     * @return int
+     */
+    private function getMaxFindLimitFromHighscore(): int
+    {
         // Max resources found is according to these params:
         // Number 1 player highscore "general" points determines the max resources found:
         // < 10.000 points: 40.000 metal
@@ -1034,30 +1050,38 @@ class ExpeditionMission extends GameMission
         $rank_1_highscore_points = $rank_1_highscore === null ? 0 : $rank_1_highscore->general;
 
         if ($rank_1_highscore_points < 10000) {
-            $max = 40000;
-        } elseif ($rank_1_highscore_points < 100000) {
-            $max = 500000;
-        } elseif ($rank_1_highscore_points < 1000000) {
-            $max = 1200000;
-        } elseif ($rank_1_highscore_points < 5000000) {
-            $max = 1800000;
-        } elseif ($rank_1_highscore_points < 25000000) {
-            $max = 2400000;
-        } elseif ($rank_1_highscore_points < 50000000) {
-            $max = 3000000;
-        } elseif ($rank_1_highscore_points < 75000000) {
-            $max = 3600000;
-        } elseif ($rank_1_highscore_points < 100000000) {
-            $max = 4200000;
-        } else {
-            $max = 5000000;
+            return 40000;
         }
 
-        // Set min to at least 10% of the max.
-        $min = max(1, (int)floor($max * 0.1));
+        if ($rank_1_highscore_points < 100000) {
+            return 500000;
+        }
 
-        // Pick a random amount between min and max.
-        return random_int($min, $max);
+        if ($rank_1_highscore_points < 1000000) {
+            return 1200000;
+        }
+
+        if ($rank_1_highscore_points < 5000000) {
+            return 1800000;
+        }
+
+        if ($rank_1_highscore_points < 25000000) {
+            return 2400000;
+        }
+
+        if ($rank_1_highscore_points < 50000000) {
+            return 3000000;
+        }
+
+        if ($rank_1_highscore_points < 75000000) {
+            return 3600000;
+        }
+
+        if ($rank_1_highscore_points < 100000000) {
+            return 4200000;
+        }
+
+        return 5000000;
     }
 
     /**

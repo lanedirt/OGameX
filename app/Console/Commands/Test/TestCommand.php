@@ -8,8 +8,7 @@ use Exception;
 use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Exception\GuzzleException;
-use GuzzleHttp\Exception\RequestException;
-use GuzzleHttp\Promise\Utils;
+use GuzzleHttp\Exception\ResponseException;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Validation\ValidationException;
@@ -245,19 +244,17 @@ abstract class TestCommand extends Command
                     $timeLogs[$i]['end'] = new DateTime(); // Capture the end time after the request finishes
                     return $response;
                 },
-                function (RequestException $exception) use (&$timeLogs, $i) {
+                function ($exception) use (&$timeLogs, $i) {
                     $timeLogs[$i]['end'] = new DateTime(); // Capture the end time even if the request fails
-                    return $exception->getResponse();
+                    return $exception instanceof ResponseException ? $exception->getResponse() : null;
                 }
             );
         }
 
         // Wait for all requests to complete
-        $responses = Utils::settle($promises)->wait();
-
-        foreach ($responses as $i => $result) {
+        foreach ($promises as $i => $promise) {
             try {
-                $response = $result['value'];
+                $response = $promise->wait();
                 if ($response) {
                     $statusCode = $response->getStatusCode();
                     if ($response->getStatusCode() != 200 || strpos($response->getBody()->getContents(), 'ogame-player-id') === false) {
