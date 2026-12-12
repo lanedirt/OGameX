@@ -9,6 +9,7 @@ use GuzzleHttp\Client;
 use GuzzleHttp\Cookie\CookieJar;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\ResponseException;
+use GuzzleHttp\Promise\PromiseInterface;
 use GuzzleHttp\Promise\Utils;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -226,6 +227,23 @@ abstract class TestCommand extends Command
         return $csrfToken;
     }
 
+    /**
+     * Wait for all requests to complete and return the response of each request, or null if it failed without one.
+     *
+     * @param array<int, PromiseInterface<ResponseInterface|null, Throwable>> $promises
+     * @return array<int, ResponseInterface|null>
+     */
+    protected function settleRequests(array $promises): array
+    {
+        $responses = [];
+
+        foreach (Utils::settle($promises)->wait() as $i => $result) {
+            $responses[$i] = $result['value'] ?? null;
+        }
+
+        return $responses;
+    }
+
     protected function runParallelRequests(string $endpoint): void
     {
         $this->info("Running parallel requests...");
@@ -255,11 +273,10 @@ abstract class TestCommand extends Command
         }
 
         // Wait for all requests to complete
-        $responses = Utils::settle($promises)->wait();
+        $responses = $this->settleRequests($promises);
 
-        foreach ($responses as $i => $result) {
+        foreach ($responses as $i => $response) {
             try {
-                $response = $result['value'];
                 if ($response) {
                     $statusCode = $response->getStatusCode();
                     if ($response->getStatusCode() != 200 || strpos($response->getBody()->getContents(), 'ogame-player-id') === false) {

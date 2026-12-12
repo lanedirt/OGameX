@@ -6,7 +6,6 @@ use DateTime;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Exception\ResponseException;
-use GuzzleHttp\Promise\Utils;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -152,11 +151,10 @@ class TestRaceConditionUnitQueueCreation extends TestCommand
         }
 
         // Wait for all requests to complete
-        $responses = Utils::settle($promises)->wait();
+        $responses = $this->settleRequests($promises);
 
-        foreach ($responses as $i => $result) {
+        foreach ($responses as $i => $response) {
             try {
-                $response = $result['value'];
                 if ($response) {
                     $statusCode = $response->getStatusCode();
                     $startTime = $timeLogs[$i]['start']->format('H:i:s.u');
