@@ -151,10 +151,9 @@ class TestRaceConditionUnitQueueCreation extends TestCommand
         }
 
         // Wait for all requests to complete
-        $responses = $this->settleRequests($promises);
-
-        foreach ($responses as $i => $response) {
+        foreach ($promises as $i => $promise) {
             try {
+                $response = $promise->wait();
                 if ($response) {
                     $statusCode = $response->getStatusCode();
                     $startTime = $timeLogs[$i]['start']->format('H:i:s.u');

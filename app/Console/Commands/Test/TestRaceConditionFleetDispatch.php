@@ -148,14 +148,13 @@ class TestRaceConditionFleetDispatch extends TestCommand
             );
         }
 
-        // Wait for all requests to complete
-        $responses = $this->settleRequests($promises);
-
         $successCount = 0;
         $failCount = 0;
 
-        foreach ($responses as $i => $response) {
+        // Wait for all requests to complete
+        foreach ($promises as $i => $promise) {
             try {
+                $response = $promise->wait();
                 if ($response) {
                     $body = json_decode($response->getBody()->getContents(), true);
                     $startTime = $timeLogs[$i]['start']->format('H:i:s.u');
