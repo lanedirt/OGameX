@@ -13,8 +13,6 @@ use Illuminate\Validation\ValidationException;
 use OGame\Models\FleetMission;
 use OGame\Models\Resources;
 use OGame\Services\ObjectService;
-use Psr\Http\Message\ResponseInterface;
-use Throwable;
 
 /**
  * Class TestRaceConditionFleetDispatch.
@@ -137,11 +135,11 @@ class TestRaceConditionFleetDispatch extends TestCommand
                     'X-Requested-With' => 'XMLHttpRequest',
                 ],
             ])->then(
-                function (ResponseInterface $response) use (&$timeLogs, $i): ResponseInterface {
+                function ($response) use (&$timeLogs, $i) {
                     $timeLogs[$i]['end'] = new DateTime();
                     return $response;
                 },
-                function (Throwable $exception) use (&$timeLogs, $i): ResponseInterface|null {
+                function ($exception) use (&$timeLogs, $i) {
                     $timeLogs[$i]['end'] = new DateTime();
                     return $exception instanceof ResponseException ? $exception->getResponse() : null;
                 }

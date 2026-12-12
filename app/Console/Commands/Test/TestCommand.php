@@ -19,9 +19,7 @@ use OGame\Models\Planet\Coordinate;
 use OGame\Models\User;
 use OGame\Services\PlanetService;
 use OGame\Services\PlayerService;
-use Psr\Http\Message\ResponseInterface;
 use RuntimeException;
-use Throwable;
 
 abstract class TestCommand extends Command
 {
@@ -242,11 +240,11 @@ abstract class TestCommand extends Command
         for ($i = 0; $i < $numberOfRequests; $i++) {
             $timeLogs[$i]['start'] = new DateTime(); // Capture the start time before making the request
             $promises[$i] = $this->httpClient->getAsync($endpoint)->then(
-                function (ResponseInterface $response) use (&$timeLogs, $i): ResponseInterface {
+                function ($response) use (&$timeLogs, $i) {
                     $timeLogs[$i]['end'] = new DateTime(); // Capture the end time after the request finishes
                     return $response;
                 },
-                function (Throwable $exception) use (&$timeLogs, $i): ResponseInterface|null {
+                function ($exception) use (&$timeLogs, $i) {
                     $timeLogs[$i]['end'] = new DateTime(); // Capture the end time even if the request fails
                     return $exception instanceof ResponseException ? $exception->getResponse() : null;
                 }

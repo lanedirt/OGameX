@@ -12,8 +12,6 @@ use Illuminate\Contracts\Container\BindingResolutionException;
 use Illuminate\Validation\ValidationException;
 use OGame\Models\UnitQueue;
 use OGame\Services\ObjectService;
-use Psr\Http\Message\ResponseInterface;
-use Throwable;
 
 /**
  * Class TestRaceConditionUnitQueueCreation.
@@ -139,11 +137,11 @@ class TestRaceConditionUnitQueueCreation extends TestCommand
                     'X-Requested-With' => 'XMLHttpRequest',
                 ],
             ])->then(
-                function (ResponseInterface $response) use (&$timeLogs, $i): ResponseInterface {
+                function ($response) use (&$timeLogs, $i) {
                     $timeLogs[$i]['end'] = new DateTime();
                     return $response;
                 },
-                function (Throwable $exception) use (&$timeLogs, $i): ResponseInterface|null {
+                function ($exception) use (&$timeLogs, $i) {
                     $timeLogs[$i]['end'] = new DateTime();
                     return $exception instanceof ResponseException ? $exception->getResponse() : null;
                 }
