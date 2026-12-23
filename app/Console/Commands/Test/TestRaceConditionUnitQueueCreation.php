@@ -5,7 +5,7 @@ namespace OGame\Console\Commands\Test;
 use DateTime;
 use Exception;
 use GuzzleHttp\Exception\GuzzleException;
-use GuzzleHttp\Promise\Utils;
+use GuzzleHttp\Exception\ResponseException;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Container\BindingResolutionException;
@@ -143,17 +143,15 @@ class TestRaceConditionUnitQueueCreation extends TestCommand
                 },
                 function ($exception) use (&$timeLogs, $i) {
                     $timeLogs[$i]['end'] = new DateTime();
-                    return $exception->getResponse();
+                    return $exception instanceof ResponseException ? $exception->getResponse() : null;
                 }
             );
         }
 
         // Wait for all requests to complete
-        $responses = Utils::settle($promises)->wait();
-
-        foreach ($responses as $i => $result) {
+        foreach ($promises as $i => $promise) {
             try {
-                $response = $result['value'];
+                $response = $promise->wait();
                 if ($response) {
                     $statusCode = $response->getStatusCode();
                     $startTime = $timeLogs[$i]['start']->format('H:i:s.u');
