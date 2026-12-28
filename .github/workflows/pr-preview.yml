@@ -1,7 +1,7 @@
 name: PR Preview
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
@@ -170,6 +170,8 @@ jobs:
           docker compose -f docker-compose.prod.yml -f docker-compose.override.yml -p pr-${{ env.PR_NUMBER }} exec -T ogamex-app php artisan ogamex:dev:seed-users
 
       - name: Comment on PR with preview URL
+        # The token is read-only for pull requests opened from a fork
+        if: github.event_name == 'workflow_dispatch' || steps.pr.outputs.repo_full_name == github.repository
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
