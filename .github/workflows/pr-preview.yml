@@ -1,6 +1,6 @@
 name: PR Preview
 # The comment workflow reads the PR number of a manual run from this name
-run-name: ${{ github.event_name == 'workflow_dispatch' && format('PR Preview #{0}', inputs.pr_number) || github.event.pull_request.title }}
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('PR Preview #{0}', inputs.pr_number) || github.event.pull_request.title }}"
 
 on:
   pull_request:
