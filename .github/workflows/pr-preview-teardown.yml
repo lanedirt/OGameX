@@ -1,12 +1,11 @@
 name: PR Preview Teardown
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
   contents: read
-  pull-requests: write
 
 env:
   PREVIEW_BASE_DIR: /opt/previews
@@ -42,40 +41,3 @@ jobs:
           fi
 
           echo "Cleanup complete!"
-
-      - name: Comment on PR about teardown
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const prNumber = ${{ github.event.pull_request.number }};
-
-            const comments = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber
-            });
-
-            const botComment = comments.data.find(comment =>
-              comment.user.type === 'Bot' &&
-              comment.body.includes('Preview deployment')
-            );
-
-            const body = [
-              '## Preview deployment',
-              '',
-              '| Status | URL | Commit |',
-              '|--------|-----|--------|',
-              `| :x: Destroyed | ~~pr-${prNumber}.preview.ogamex.dev~~ | - |`,
-              '',
-              '---',
-              '*Preview environment has been cleaned up.*'
-            ].join('\n');
-
-            if (botComment) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: botComment.id,
-                body: body
-              });
-            }

@@ -1,0 +1,116 @@
+name: PR Preview Comment
+
+# The preview workflows run with a read-only token for pull requests from forks,
+# so the comment is posted from here. This runs the copy on the default branch
+# and must never check out or execute anything from the pull request.
+on:
+  workflow_run:
+    workflows: [PR Preview, PR Preview Teardown]
+    types: [completed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  comment:
+    name: Comment on pull request
+    runs-on: ubuntu-latest
+    if: github.event.workflow_run.conclusion == 'success'
+
+    steps:
+      - name: Comment on PR
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const { owner, repo } = context.repo;
+
+            let prNumber, headSha = run.head_sha;
+
+            if (run.event === 'workflow_dispatch') {
+              prNumber = Number(run.display_title.split('#').pop());
+              const { data: pr } = await github.rest.pulls.get({ owner, repo, pull_number: prNumber });
+              headSha = pr.head.sha;
+            } else {
+              // workflow_run does not list the pull requests of forks, so find it by its head
+              const { data: pulls } = await github.rest.pulls.list({
+                owner,
+                repo,
+                state: 'all',
+                head: `${run.head_repository.owner.login}:${run.head_branch}`
+              });
+              prNumber = pulls.find(pr => pr.head.sha === run.head_sha)?.number;
+            }
+
+            if (! prNumber) {
+              core.warning('No pull request found for this run.');
+              return;
+            }
+
+            const comments = await github.rest.issues.listComments({ owner, repo, issue_number: prNumber });
+
+            const botComment = comments.data.find(comment =>
+              comment.user.type === 'Bot' &&
+              comment.body.includes('Preview deployment')
+            );
+
+            if (run.name === 'PR Preview Teardown') {
+              const body = [
+                '## Preview deployment',
+                '',
+                '| Status | URL | Commit |',
+                '|--------|-----|--------|',
+                `| :x: Destroyed | ~~pr-${prNumber}.preview.ogamex.dev~~ | - |`,
+                '',
+                '---',
+                '*Preview environment has been cleaned up.*'
+              ].join('\n');
+
+              if (botComment) {
+                await github.rest.issues.updateComment({ owner, repo, comment_id: botComment.id, body });
+              }
+
+              return;
+            }
+
+            const previewUrl = `https://pr-${prNumber}.preview.ogamex.dev`;
+            const sha = headSha.substring(0, 7);
+            const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
+
+            const body = [
+              '## Preview deployment',
+              '',
+              'Preview environment for this PR is ready for functional testing. Use one of the test accounts below to log in.',
+              '',
+              '| Status | URL | Commit | Last deployed |',
+              '|--------|-----|--------|---------------|',
+              `| :white_check_mark: Live | [${previewUrl}](${previewUrl}) | \`${sha}\` | ${timestamp} |`,
+              '',
+              '<details>',
+              '<summary><strong>Test accounts</strong> (click to expand)</summary>',
+              '',
+              '| Email (login) | Password | Role | Class | Planets | Description |',
+              '|---------------|----------|------|-------|---------|-------------|',
+              '| test1@ogamex.dev | test | admin | Collector | 2 | Admin, high resources, mining focus |',
+              '| test2@ogamex.dev | test | player | General | 1 | Military focus, ships & fleet |',
+              '| test3@ogamex.dev | test | player | Discoverer | 1 | Exploration, probes & cargo ships |',
+              '| test4@ogamex.dev | test | player | None | 1 | New player, no class selected yet |',
+              '| test5@ogamex.dev | test | moderator | Collector | 1 | Moderator, balanced setup |',
+              '| test6@ogamex.dev | test | player | General | 1 | Vacation mode enabled |',
+              '| test7@ogamex.dev | test | player | General | 3 | Heavy defense across planets |',
+              '| test8@ogamex.dev | test | player | Discoverer | 1 | Fleet focus, inactive (i) 8 days |',
+              '| test9@ogamex.dev | test | player | Collector | 1 | Beginner, long inactive (I) 40 days |',
+              '| test10@ogamex.dev | test | player | General | 5 | Endgame, 90 unread messages |',
+              '',
+              '</details>',
+              '',
+              '---',
+              '*This preview will be automatically destroyed when the PR is closed.*'
+            ].join('\n');
+
+            // Delete previous bot comment if exists (so new one appears in timeline)
+            if (botComment) {
+              await github.rest.issues.deleteComment({ owner, repo, comment_id: botComment.id });
+            }
+
+            await github.rest.issues.createComment({ owner, repo, issue_number: prNumber, body });

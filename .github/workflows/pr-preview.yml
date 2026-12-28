@@ -1,7 +1,9 @@
 name: PR Preview
+# The comment workflow reads the PR number of a manual run from this name
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('PR Preview #{0}', inputs.pr_number) || github.event.pull_request.title }}"
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
   workflow_dispatch:
     inputs:
@@ -12,7 +14,7 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
+  pull-requests: read
 
 env:
   PREVIEW_BASE_DIR: /opt/previews
@@ -168,74 +170,6 @@ jobs:
         working-directory: ${{ env.PREVIEW_DIR }}
         run: |
           docker compose -f docker-compose.prod.yml -f docker-compose.override.yml -p pr-${{ env.PR_NUMBER }} exec -T ogamex-app php artisan ogamex:dev:seed-users
-
-      - name: Comment on PR with preview URL
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const prNumber = ${{ env.PR_NUMBER }};
-            const previewUrl = `https://pr-${prNumber}.preview.ogamex.dev`;
-            const sha = '${{ env.HEAD_SHA }}'.substring(0, 7);
-            const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19) + ' UTC';
-
-            const comments = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber
-            });
-
-            const botComment = comments.data.find(comment =>
-              comment.user.type === 'Bot' &&
-              comment.body.includes('Preview deployment')
-            );
-
-            const body = [
-              '## Preview deployment',
-              '',
-              'Preview environment for this PR is ready for functional testing. Use one of the test accounts below to log in.',
-              '',
-              '| Status | URL | Commit | Last deployed |',
-              '|--------|-----|--------|---------------|',
-              `| :white_check_mark: Live | [${previewUrl}](${previewUrl}) | \`${sha}\` | ${timestamp} |`,
-              '',
-              '<details>',
-              '<summary><strong>Test accounts</strong> (click to expand)</summary>',
-              '',
-              '| Email (login) | Password | Role | Class | Planets | Description |',
-              '|---------------|----------|------|-------|---------|-------------|',
-              '| test1@ogamex.dev | test | admin | Collector | 2 | Admin, high resources, mining focus |',
-              '| test2@ogamex.dev | test | player | General | 1 | Military focus, ships & fleet |',
-              '| test3@ogamex.dev | test | player | Discoverer | 1 | Exploration, probes & cargo ships |',
-              '| test4@ogamex.dev | test | player | None | 1 | New player, no class selected yet |',
-              '| test5@ogamex.dev | test | moderator | Collector | 1 | Moderator, balanced setup |',
-              '| test6@ogamex.dev | test | player | General | 1 | Vacation mode enabled |',
-              '| test7@ogamex.dev | test | player | General | 3 | Heavy defense across planets |',
-              '| test8@ogamex.dev | test | player | Discoverer | 1 | Fleet focus, inactive (i) 8 days |',
-              '| test9@ogamex.dev | test | player | Collector | 1 | Beginner, long inactive (I) 40 days |',
-              '| test10@ogamex.dev | test | player | General | 5 | Endgame, 90 unread messages |',
-              '',
-              '</details>',
-              '',
-              '---',
-              '*This preview will be automatically destroyed when the PR is closed.*'
-            ].join('\n');
-
-            // Delete previous bot comment if exists (so new one appears in timeline)
-            if (botComment) {
-              await github.rest.issues.deleteComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: botComment.id
-              });
-            }
-
-            // Create new comment
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: prNumber,
-              body: body
-            });
 
       - name: Output preview URL
         run: |
